@@ -23,6 +23,12 @@ export const getTasksByDaySchema = z.object({
   completionFilter: completionFilterSchema.optional().describe(
     "Filter tasks by completion status. 'all' returns all tasks, 'incomplete' returns only incomplete tasks, 'completed' returns only completed tasks. Defaults to 'all'",
   ),
+  excludeNotes: z.boolean().optional().describe(
+    "When true, omit the `notes` field from each task in the response (useful to keep context small). Defaults to false.",
+  ),
+  excludeSubtasks: z.boolean().optional().describe(
+    "When true, omit the `subtasks` field from each task in the response (useful to keep context small). Defaults to false.",
+  ),
 });
 
 // Get tasks backlog parameters (no parameters needed)
