@@ -69,10 +69,16 @@ export const getTasksBacklogTool = withTransportClient({
 export const getTasksByDayTool = withTransportClient({
   name: "get-tasks-by-day",
   description:
-    "Get tasks for a specific day with optional filtering by completion status",
+    "Get tasks for a specific day with optional task filtering by completion status, and field exclusion flags `excludeNotes` and `excludeSubtasks` (keeps context small).",
   parameters: getTasksByDaySchema,
   execute: async (
-    { day, timezone, completionFilter = "all" }: GetTasksByDayInput,
+    {
+      day,
+      timezone,
+      completionFilter = "all",
+      excludeNotes = false,
+      excludeSubtasks = false,
+    }: GetTasksByDayInput,
     context: ToolContext,
   ) => {
     // If no timezone provided, get the user's default timezone
@@ -83,7 +89,10 @@ export const getTasksByDayTool = withTransportClient({
 
     const tasks = await context.client.getTasksByDay(day, resolvedTimezone);
     const filteredTasks = filterTasksByCompletion(tasks, completionFilter);
-    const trimmedTasks = trimTasksForResponse(filteredTasks);
+    const trimmedTasks = trimTasksForResponse(filteredTasks, {
+      excludeNotes,
+      excludeSubtasks,
+    });
 
     return formatTsvResponse(trimmedTasks);
   },

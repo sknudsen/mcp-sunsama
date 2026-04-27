@@ -1,12 +1,30 @@
 import type { Task, TaskIntegration } from "sunsama-api/types";
 
 /**
+ * Options controlling which fields are included in the trimmed task output.
+ *
+ * Used by callers (currently `get-tasks-by-day`) that want to suppress
+ * heavyweight fields when the consumer doesn't need them — primarily to
+ * keep MCP response context small for downstream LLM use. See
+ * https://github.com/sknudsen/email-triage-dev/issues/48.
+ */
+export interface TrimTaskOptions {
+  /** When true, omit the `notes` field from the trimmed task. Defaults to false. */
+  excludeNotes?: boolean;
+  /** When true, omit the `subtasks` field from the trimmed task. Defaults to false. */
+  excludeSubtasks?: boolean;
+}
+
+/**
  * Trimmed task type containing only essential properties for API responses.
  * Reduces response size by 60-80% while preserving core task information.
  *
  * Extends core Task properties with simplified versions of complex fields:
  * - integration: Service name only (instead of full nested object)
  * - subtasks: Array of titles only (instead of full subtask objects)
+ *
+ * Both `notes` and `subtasks` are optional on the type because callers may
+ * request that they be omitted via `TrimTaskOptions`.
  */
 export type TrimmedTask = Pick<Task,
   | '_id'
@@ -19,16 +37,17 @@ export type TrimmedTask = Pick<Task,
   | 'completeDate'
   | 'timeEstimate'
   | 'dueDate'
-  | 'notes'
   | 'streamIds'
 > & {
+  /** Task notes (HTML). Omitted when `excludeNotes` is true. */
+  notes?: Task['notes'];
   /** Integration service name (e.g., 'website', 'googleCalendar') or null */
   integration: {
     service: TaskIntegration['service'];
     url?: string;
   } | null;
-  /** Array of subtask titles only (simplified from full subtask objects) */
-  subtasks: string[];
+  /** Array of subtask titles only. Omitted when `excludeSubtasks` is true. */
+  subtasks?: string[];
 };
 
 /**
@@ -52,9 +71,15 @@ export type TrimmedTask = Pick<Task,
  * - Metadata: groupId, taskType, private, deleted, createdBy, archivedAt, duration
  *
  * @param task - Full task object from Sunsama API
+ * @param options - Optional flags to omit `notes` and/or `subtasks` from the result
  * @returns Trimmed task object with only essential properties
  */
-export function trimTaskForResponse(task: Task): TrimmedTask {
+export function trimTaskForResponse(
+  task: Task,
+  options: TrimTaskOptions = {},
+): TrimmedTask {
+  const { excludeNotes = false, excludeSubtasks = false } = options;
+
   let integration: TrimmedTask['integration'] = null;
 
   // Extract minimal integration data: service type and URL if available
@@ -66,7 +91,7 @@ export function trimTaskForResponse(task: Task): TrimmedTask {
     }
   }
 
-  return {
+  const trimmed: TrimmedTask = {
     _id: task._id,
     assigneeId: task.assigneeId,
     completeDate: task.completeDate,
@@ -75,21 +100,33 @@ export function trimTaskForResponse(task: Task): TrimmedTask {
     dueDate: task.dueDate,
     integration: integration,
     lastModified: task.lastModified,
-    notes: task.notes,
     objectiveId: task.objectiveId,
     streamIds: task.streamIds,
-    subtasks: task.subtasks.map((st) => st.title),
     text: task.text,
-    timeEstimate: task.timeEstimate
+    timeEstimate: task.timeEstimate,
   };
+
+  if (!excludeNotes) {
+    trimmed.notes = task.notes;
+  }
+
+  if (!excludeSubtasks) {
+    trimmed.subtasks = task.subtasks.map((st) => st.title);
+  }
+
+  return trimmed;
 }
 
 /**
  * Trims an array of task objects to include only essential properties.
  *
  * @param tasks - Array of full task objects from Sunsama API
+ * @param options - Optional flags to omit `notes` and/or `subtasks` from each result
  * @returns Array of trimmed task objects
  */
-export function trimTasksForResponse(tasks: Task[]): TrimmedTask[] {
-  return tasks.map(trimTaskForResponse);
+export function trimTasksForResponse(
+  tasks: Task[],
+  options: TrimTaskOptions = {},
+): TrimmedTask[] {
+  return tasks.map((task) => trimTaskForResponse(task, options));
 }

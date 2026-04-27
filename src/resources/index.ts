@@ -47,10 +47,12 @@ Uses HTTP Basic Auth headers (per-request authentication):
 
 ### Task Management
 - **get-tasks-by-day**: Get tasks for a specific day with optional filtering
-  - Parameters: 
+  - Parameters:
     - \`day\` (required): Date in YYYY-MM-DD format
     - \`timezone\` (optional): Timezone string (e.g., "America/New_York")
     - \`completionFilter\` (optional): Filter by completion status ("all", "incomplete", "completed")
+    - \`excludeNotes\` (optional, default false): When true, omit the \`notes\` field from each task
+    - \`excludeSubtasks\` (optional, default false): When true, omit the \`subtasks\` field from each task
   - Returns: TSV of filtered Task objects for the specified day
 
 - **get-tasks-backlog**: Get tasks from the backlog

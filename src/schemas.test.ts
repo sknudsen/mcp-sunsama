@@ -75,6 +75,38 @@ describe("Tool Parameter Schemas", () => {
         })
       ).toThrow();
     });
+
+    test("should accept excludeNotes and excludeSubtasks booleans", () => {
+      expect(() =>
+        getTasksByDaySchema.parse({
+          day: "2024-01-15",
+          excludeNotes: true,
+          excludeSubtasks: true,
+        })
+      ).not.toThrow();
+      expect(() =>
+        getTasksByDaySchema.parse({
+          day: "2024-01-15",
+          excludeNotes: false,
+          excludeSubtasks: false,
+        })
+      ).not.toThrow();
+    });
+
+    test("should reject non-boolean exclude flags", () => {
+      expect(() =>
+        getTasksByDaySchema.parse({
+          day: "2024-01-15",
+          excludeNotes: "yes",
+        })
+      ).toThrow();
+      expect(() =>
+        getTasksByDaySchema.parse({
+          day: "2024-01-15",
+          excludeSubtasks: 1,
+        })
+      ).toThrow();
+    });
   });
 
   describe("getTasksBacklogSchema", () => {

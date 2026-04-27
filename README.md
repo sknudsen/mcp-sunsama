@@ -133,7 +133,7 @@ After adding the server, restart Claude Code to connect to the Sunsama MCP serve
 
 ### Task Management
 - `create-task` - Create new tasks with optional properties including GitHub issue/PR and Gmail integration
-- `get-tasks-by-day` - Get tasks for a specific day with completion filtering
+- `get-tasks-by-day` - Get tasks for a specific day with completion filtering. Supports optional `excludeNotes` and `excludeSubtasks` boolean flags to drop those fields from the response (useful for keeping LLM context small when notes/subtasks aren't needed)
 - `get-tasks-backlog` - Get backlog tasks
 - `get-archived-tasks` - Get archived tasks with pagination (includes hasMore flag for LLM context)
 - `get-task-by-id` - Get a specific task by its ID
